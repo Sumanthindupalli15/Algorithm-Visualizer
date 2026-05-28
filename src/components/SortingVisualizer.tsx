@@ -47,6 +47,8 @@ export default function SortingVisualizer() {
   const [description, setDescription] = useState('Press Play to start visualization');
   const [frameIndex, setFrameIndex] = useState(0);
   const [totalFrames, setTotalFrames] = useState(0);
+  const [logs, setLogs] = useState<string[]>([]);
+  const logsEndRef = useRef<HTMLDivElement>(null);
 
   const animationRef = useRef<number | null>(null);
   const framesRef = useRef<AnimationFrame[]>([]);
@@ -90,6 +92,7 @@ export default function SortingVisualizer() {
     framesRef.current = frames;
     frameIdxRef.current = 0;
     setTotalFrames(frames.length);
+    setLogs([]);
     isRunningRef.current = true;
     setIsRunning(true);
 
@@ -117,6 +120,7 @@ export default function SortingVisualizer() {
       setComparisons(frame.comparisons);
       setSwapCount(frame.swaps);
       setDescription(frame.description);
+      setLogs(prev => [...prev, frame.description]);
       setFrameIndex(idx);
 
       frameIdxRef.current++;
@@ -272,11 +276,16 @@ export default function SortingVisualizer() {
         </div>
       </div>
 
-      {/* Description */}
-      <div className={styles.infoPanel}>
-        <p className={styles.infoText} style={{ fontFamily: 'var(--font-mono)' }}>
-          {description}
-        </p>
+      {/* Logs */}
+      <div className="logPanel">
+        <div className="logTitle">Steps Log</div>
+        {logs.map((log, i) => (
+          <div key={i} className="logEntry">
+            <span className="logStep">{i + 1}.</span>
+            <span>{log}</span>
+          </div>
+        ))}
+        <div ref={logsEndRef} />
       </div>
     </div>
   );

@@ -47,11 +47,15 @@ export default function GraphVisualizer() {
   const [algorithm, setAlgorithm] = useState<AlgorithmKey>('bfs');
   const [nodeCount, setNodeCount] = useState(8);
   const [speed, setSpeed] = useState(50);
+  // Store original node positions for scaling
+  const [originalGraphData, setOriginalGraphData] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] }>({ nodes: [], edges: [] });
   const [graphData, setGraphData] = useState<{ nodes: GraphNode[]; edges: GraphEdge[] }>({ nodes: [], edges: [] });
   const [isRunning, setIsRunning] = useState(false);
   const [description, setDescription] = useState('Click Play to start traversal from node 0');
   const [visitOrder, setVisitOrder] = useState<number[]>([]);
   const [dimensions, setDimensions] = useState({ width: 800, height: 500 });
+  const [logs, setLogs] = useState<string[]>([]);
+  const logsEndRef = useRef<HTMLDivElement>(null);
 
   const animationRef = useRef<number | null>(null);
   const isRunningRef = useRef(false);
@@ -75,18 +79,41 @@ export default function GraphVisualizer() {
     return () => observer.disconnect();
   }, []);
 
-  // Generate graph
+
+  // Generate graph only when nodeCount changes or user clicks New Graph
   const generateGraph = useCallback(() => {
     if (isRunningRef.current) return;
-    const data = generateRandomGraph(nodeCount, dimensions.width, dimensions.height);
-    setGraphData(data);
+    const data = generateRandomGraph(nodeCount, 800, 500); // Use base size for layout
+    setOriginalGraphData(data);
+    setGraphData(scaleGraphData(data, dimensions.width, dimensions.height));
     setDescription('Click Play to start traversal from node 0');
     setVisitOrder([]);
-  }, [nodeCount, dimensions]);
+  }, [nodeCount, dimensions.width, dimensions.height]);
 
+  // Scale node positions to current container size
+  function scaleGraphData(data: { nodes: GraphNode[]; edges: GraphEdge[] }, width: number, height: number) {
+    const baseW = 800, baseH = 500;
+    const scaleX = width / baseW;
+    const scaleY = height / baseH;
+    return {
+      nodes: data.nodes.map(n => ({ ...n, x: n.x * scaleX, y: n.y * scaleY })),
+      edges: data.edges
+    };
+  }
+
+  // Only regenerate graph when nodeCount changes
   useEffect(() => {
     generateGraph();
-  }, [nodeCount, dimensions.width, dimensions.height, generateGraph]);
+    // eslint-disable-next-line
+  }, [nodeCount]);
+
+  // On resize, scale node positions
+  useEffect(() => {
+    if (originalGraphData.nodes.length > 0) {
+      setGraphData(scaleGraphData(originalGraphData, dimensions.width, dimensions.height));
+    }
+    // eslint-disable-next-line
+  }, [dimensions.width, dimensions.height]);
 
   // D3 rendering
   const renderGraph = useCallback(
@@ -187,6 +214,7 @@ export default function GraphVisualizer() {
     let idx = 0;
     isRunningRef.current = true;
     setIsRunning(true);
+    setLogs([]);
 
     let lastTime = 0;
 
@@ -208,6 +236,7 @@ export default function GraphVisualizer() {
       const frame = frames[idx];
       renderGraph(frame);
       setDescription(frame.description);
+      setLogs(prev => [...prev, frame.description]);
       setVisitOrder(frame.visitOrder);
       idx++;
 
@@ -364,6 +393,18 @@ export default function GraphVisualizer() {
         <span style={{ fontFamily: 'var(--font-mono)', color: 'var(--accent-cyan)', fontSize: '0.9rem' }}>
           {visitOrder.length > 0 ? visitOrder.join(' → ') : '\u00A0'}
         </span>
+      </div>
+
+      {/* Logs */}
+      <div className="logPanel">
+        <div className="logTitle">Steps Log</div>
+        {logs.map((log, i) => (
+          <div key={i} className="logEntry">
+            <span className="logStep">{i + 1}.</span>
+            <span>{log}</span>
+          </div>
+        ))}
+        <div ref={logsEndRef} />
       </div>
     </div>
   );

@@ -42,19 +42,22 @@
 
 .nav {
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  flex-wrap: nowrap;
+  align-items: center;
 }
 
 .navLink {
-  padding: 8px 16px;
+  padding: 6px 10px;
   border-radius: var(--radius);
-  font-size: 0.9rem;
+  font-size: 0.8rem;
   font-weight: 500;
   color: var(--text-secondary);
   text-decoration: none;
   transition: all 0.2s;
   border: none;
   background: none;
+  white-space: nowrap;
 }
 
 .navLink:hover {
@@ -77,9 +80,15 @@
 }
 
 .footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 100;
   padding: 16px 24px;
   text-align: center;
   font-size: 0.8rem;
   color: var(--text-muted);
   border-top: 1px solid var(--border);
+  background: var(--bg-primary);
 }
